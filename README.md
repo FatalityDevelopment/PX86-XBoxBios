@@ -1,6 +1,8 @@
 # PX86-XBoxBios
 
-Original Xbox boot ROMs for PX86, written in CodeDesigner source (`.cds`) for x86.
+Original Xbox boot ROMs for [PX86](https://github.com/FatalityDevelopment/PX86), written in CodeDesigner source (`.cds`) for x86. They come with every PX86 download.
+
+**Official PX86 website, news and announcements: [px86.net](https://px86.net/)**
 
 | | |
 | --- | --- |
