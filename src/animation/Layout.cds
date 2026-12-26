@@ -10,7 +10,9 @@
  $834e4000  variables
  $834f4000  sound of a later strike
  $83514000  sound of the vacuum
- $8354e000  end
+ $8354e000  picture of the message
+ $83558000  sound of the power that fails
+ $835c4000  end
 
  Places in the pictures are pairs of floats, x and y, from the middle of the orb.
  Floats are in xmm registers: a function's description names those that it takes.
@@ -21,9 +23,9 @@
 processor x86
 
 define Show.Memory          $83000000
-define Show.MemorySize      $0054e000
+define Show.MemorySize      $005c4000
 define Show.First           $03000000       // the same as physical addresses, first and last
-define Show.Last            $0354dfff
+define Show.Last            $035c3fff
 define Show.Pictures        $03000000       // as the GPU sees them
 define Show.PictureSize     $0012c000
 define Show.Commands        $83258000
@@ -37,6 +39,9 @@ define Show.SoundSize       $00130000
 define Show.Zap             $834f4000
 define Show.Vacuum          $83514000
 define Show.VacuumSize      $0003a000
+define Show.Message         $8354e000
+define Show.MessageSize     $0000a000       // 320 x 32
+define Show.Failure         $83558000
 define Show.Variables       $834e4000
 define Show.VariablesSize   $00010000
 
@@ -99,6 +104,7 @@ define Sound.Shift          $834e4e90
 define Sound.End            $834e4e94
 define Sound.ZapList        $834e4ea0
 define Sound.VacuumList     $834e4eb0
+define Sound.FailureList    $834e4ec0
 define Orb.Lamps            $834e5000       // 4 tables of 256 words
 define Node.Phases          $834e6000       // points of all grids: where each is in its swing,
 define Node.Speeds          $834e6a40       // turns a frame,
@@ -131,4 +137,9 @@ define Puddles.End          $834f1d00
 define Collapse.Fallen      $834f1d00       // how far the orb has fallen into itself, 0 to 1
 define Pen.Vacuum           $834f1d04       // float: frames since the orb pulls at all places, or 0
 define Pen.Keep             $834f1d10
+define Show.Failing         $834f1d40       // frames since the power fails, or 0
+define Show.Closing         $834f1d44       // after that: frames since a program can start, or 0
+define Show.Rest            $834f1d48       // what is still seen then, 1 to 0
+define Rings.Lit            $834f1d4c       // how bright the light of the orb is on the metal
+define Rings.Speed          $834f1d50       // for each ring: how far it falls in a frame
 define Orb.Colors           $834f0a00       // colors of 4 texels or of a corner, as floats

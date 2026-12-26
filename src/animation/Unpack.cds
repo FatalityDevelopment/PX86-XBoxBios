@@ -14,6 +14,7 @@ fnc UnpackImages(void) \eax,ebx,ecx,edx,esi,edi,ebp
 {
     call UnpackColors(:File.Light, :Show.Glow)
     call UnpackColors(:File.Halo, :Show.Halo)
+    call UnpackColors(:File.Message, :Show.Message)
     call UnpackPixels(:File.Logo, :Show.Logo)
 }
 

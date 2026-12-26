@@ -436,6 +436,12 @@ Image.Glow:
     .half $1b1c, 4
     .word $00400040
 
+Image.Message:
+    .half $1b00, 24
+    .word :Show.Message-$80000000, $00011229, $00030303, $4003ffc0, $05000000, $02022000
+    .half $1b1c, 4
+    .word $01400020
+
 Image.Liquid:
     .half $1b00, 24
     .word :Show.Liquid-$80000000, $00011229, $00030303, $4003ffc0, $01000000, $02022000

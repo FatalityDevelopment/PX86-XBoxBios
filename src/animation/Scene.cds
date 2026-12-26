@@ -9,6 +9,9 @@
  where it hits, and drips to the floor.
  When a program can start, lightning grabs the logo and the orb takes everything in. It swells,
  collapses into a point, and a flash is left.
+ When there is nothing to start, the power fails instead: the light flickers and goes out, the
+ rings fall to the ground, the logo is dark metal again, and a message appears. A disc that
+ is put in later still starts.
 
  The flicker is also in the sound, so both have the same times.
  ******************************************************************************/
@@ -40,6 +43,12 @@ define Show.Dark            74              // frames from the first pull until 
 define Collapse.In          26              // frames: the orb falls into itself
 define Collapse.Fall        28
 define Collapse.Point       54              // it is a point; the flash
+define Fail.Drop            36              // frames since the power fails: the rings fall
+define Fail.Cool            64              // before it does, the core glows for so long
+define Fail.Dead            66              // no light any more
+define Fail.Message         100             // the message appears
+define Fail.End             140             // the sound has ended, a program can start
+define Fail.Close           16              // all fades before it does
 define Show.Protect         $04             // its memory can be read and written
 define Show.MaxSteps        4               // if the GPU is late
 
@@ -83,6 +92,10 @@ RunShow:                                    // Context
     mov ebx, 1                              // a step for each vertical blank
     cmp dword ptr [:Show.Leaving], :Show.Dark+2 // both pictures are dark
     jae :RunShow.stop
+
+    cmp dword ptr [:Show.Closing], :Fail.Close+2
+    jae :RunShow.stop
+
     cmp eax, ebx
     jb :RunShow.next
 
@@ -120,6 +133,9 @@ fnc UpdateScene(void) \eax,ebx,ecx,edx,esi,edi,ebp
     inc dword ptr [:Show.Frame]
     cmp dword ptr [:Show.Leaving], 0
     jne :UpdateScene.quiet
+
+    cmp dword ptr [:Show.Failing], 0
+    jne :UpdateScene.quiet
     mov eax, [:Show.Frame]
     sub eax, :Later.Strike
     jb :UpdateScene.quiet
@@ -131,6 +147,12 @@ fnc UpdateScene(void) \eax,ebx,ecx,edx,esi,edi,ebp
     UpdateScene.quiet:
     cmp dword ptr [:Show.Frame], :Show.Least
     jb :UpdateScene.move
+    cmp dword ptr [:Show.Failing], 0
+    jne :UpdateScene.fail
+
+    cmp dword ptr [:K.Launch], :Launch.Missing
+    je :UpdateScene.fail
+
     cmp dword ptr [:K.Launch], :Launch.Loaded
     jne :UpdateScene.move
 
@@ -139,6 +161,10 @@ fnc UpdateScene(void) \eax,ebx,ecx,edx,esi,edi,ebp
     jne :UpdateScene.move
 
     call PlaySound(:Sound.VacuumList-$80000000, 1)
+    jmp :UpdateScene.move
+
+    UpdateScene.fail:
+        call FailPower()
 
     UpdateScene.move:
     call UpdateLight()
@@ -149,13 +175,50 @@ fnc UpdateScene(void) \eax,ebx,ecx,edx,esi,edi,ebp
 
 
 //------------------------------------------------------------------------------
+// There is nothing to start: one frame further with the power that fails. Once all is dark and
+// the message is there, a program can start after all.
+//------------------------------------------------------------------------------
+fnc FailPower(void) \eax,ecx,edx
+{
+    inc dword ptr [:Show.Failing]
+    cmp dword ptr [:Show.Failing], 1
+    jne :FailPower.wait
+
+    call PlaySound(:Sound.FailureList-$80000000, 3)
+    return
+
+    FailPower.wait:
+        cmp dword ptr [:Show.Failing], :Fail.End
+        jb :FailPower.end
+
+        cmp dword ptr [:K.Launch], :Launch.Loaded
+        jne :FailPower.end
+
+    inc dword ptr [:Show.Closing]
+    mov eax, :Fail.Close
+    sub eax, [:Show.Closing]
+    call Progress(eax, 0, :Fail.Close)
+    movss [:Show.Rest], xmm0
+
+    FailPower.end:
+}
+
+
+//------------------------------------------------------------------------------
 // The light jumps up with the flicker, and goes out like a hot wire
 //------------------------------------------------------------------------------
-fnc UpdateLight(void) \eax,ecx
+fnc UpdateLight(void) \eax,ecx,edx
 {
     mov eax, [:Show.Frame]
     mov ecx, :Power.Flicker
+    mov edx, :Power.Flicker.end
     xorps xmm3, xmm3
+    cmp dword ptr [:Show.Failing], 0
+    je :UpdateLight.row
+
+    mov eax, [:Show.Failing]
+    mov ecx, :Power.Failure
+    mov edx, :Power.Failure.end
 
     UpdateLight.row:
         cmp eax, [ecx]
@@ -163,13 +226,17 @@ fnc UpdateLight(void) \eax,ecx
 
         movss xmm3, [ecx+4]
         add ecx, 8
-        cmp ecx, :Power.Flicker.end
+        cmp ecx, edx
         jne :UpdateLight.row
 
     UpdateLight.found:
+        cmp dword ptr [:Show.Failing], 0
+        jne :UpdateLight.shake
+
         cmp eax, :Ignite.Full
         jae :UpdateLight.set
 
+    UpdateLight.shake:
     call RandomSide()                       // never quite the same
     andps xmm0, [:Four.Absolute]
     mulss xmm0, [:F.0.3]
@@ -184,6 +251,12 @@ fnc UpdateLight(void) \eax,ecx
         addss xmm0, [:Show.Light]
         maxss xmm0, xmm3
         movss [:Show.Light], xmm0
+        cmp dword ptr [:Show.Failing], 0
+        je :UpdateLight.end
+
+    movss [:Rings.Lit], xmm0
+
+    UpdateLight.end:
 }
 
 Power.Flicker:                              // from this frame on: how bright. 1 at Ignite.Full
@@ -219,6 +292,31 @@ Power.Flicker:                              // from this frame on: how bright. 1
     hexfloat 1
 Power.Flicker.end:
 
+Power.Failure:                              // the same, from the frame on in which it fails
+    .word 1
+    hexfloat 0.3
+    .word 5
+    hexfloat 1
+    .word 11
+    hexfloat 0.25
+    .word 17
+    hexfloat 0.85
+    .word 22
+    hexfloat 0.1
+    .word 30
+    hexfloat 0.7
+    .word 33
+    hexfloat 0.05
+    .word 45
+    hexfloat 0.5
+    .word 48
+    hexfloat 0
+    .word 62
+    hexfloat 0.3
+    .word 64
+    hexfloat 0
+Power.Failure.end:
+
 
 //------------------------------------------------------------------------------
 // Until the orb stays lit the rings lie on the ground and only twitch with the flicker. Then
@@ -227,6 +325,9 @@ Power.Flicker.end:
 //------------------------------------------------------------------------------
 fnc MoveRings(void) \eax,ecx,edx
 {
+    cmp dword ptr [:Show.Failing], 0
+    jne :MoveRings.fail
+
     mov eax, [:Show.Frame]
     cmp eax, :Ignite.Full
     jae :MoveRings.up
@@ -237,6 +338,10 @@ fnc MoveRings(void) \eax,ecx,edx
     call LayRing(0)
     call LayRing(1)
     return
+
+    MoveRings.fail:
+        call DropRings()
+        return
 
     MoveRings.up:
         mov dword ptr [:Rings.Least], 0
@@ -313,6 +418,92 @@ fnc LayRing(x86 ecx) \eax                               // ring
     movss xmm1, [:F.86]
     subss xmm1, xmm0
     movss [ecx*4+:Rings.Drop], xmm1
+}
+
+
+//------------------------------------------------------------------------------
+// Without power nothing holds the rings: they stop turning, fall, bounce once and lie flat
+//------------------------------------------------------------------------------
+fnc DropRings(void) \eax,ebx,ecx,edx
+{
+    mov eax, :Fail.Message                  // they stay in sight, even without light
+    sub eax, [:Show.Failing]
+    call Progress(eax, 0, :Fail.Message)
+    maxss xmm0, [:F.0.3]
+    mulss xmm0, [:Show.Rest]
+    movss [:Rings.Least], xmm0
+
+    mov eax, [:Show.Failing]
+    call Progress(eax, 0, :Fail.Dead)
+    movss xmm3, xmm0                        // xmm3 = what is missing of their speed
+    mov ecx, 5                              // Orb.Speeds of both rings
+
+    DropRings.speed:
+        movss xmm1, [ecx*4+:Orb.Speeds]
+        mulss xmm1, xmm3
+        movss xmm0, [ecx*4+:Orb.Phases]
+        subss xmm0, xmm1
+        movss [ecx*4+:Orb.Phases], xmm0
+        inc ecx
+        cmp ecx, 11
+        jne :DropRings.speed
+
+    mov ebx, [:Show.Failing]
+    sub ebx, :Fail.Drop
+    jb :DropRings.end
+
+    call DropRing(0)
+    cmp ebx, :Magnet.Later
+    jb :DropRings.end
+
+    call DropRing(1)
+
+    DropRings.end:
+}
+
+
+//------------------------------------------------------------------------------
+fnc DropRing(x86 ecx) \eax,edx                          // ring
+{
+    lea eax, [ecx+ecx*2]                    // tumble and lean of the ring: from phase 5
+    movss xmm0, [:F.0.1914]                 // to the next side on which it lies flat
+    subss xmm0, [eax*4+:Orb.Phases+20]
+    addss xmm0, xmm0
+    cvtss2si edx, xmm0
+    cvtsi2ss xmm1, edx
+    subss xmm0, xmm1
+    mulss xmm0, [:F.0.0625]
+    addss xmm0, [eax*4+:Orb.Phases+20]
+    movss [eax*4+:Orb.Phases+20], xmm0
+    movss xmm0, [eax*4+:Orb.Phases+24]
+    cvtss2si edx, xmm0
+    cvtsi2ss xmm1, edx
+    subss xmm1, xmm0
+    mulss xmm1, [:F.0.12]
+    addss xmm0, xmm1
+    movss [eax*4+:Orb.Phases+24], xmm0
+
+    movss xmm1, [ecx*4+:Rings.Speed]
+    addss xmm1, [:F.0.16]
+    movss xmm0, [ecx*4+:Rings.Drop]
+    addss xmm0, xmm1
+    comiss xmm0, [:F.86]
+    jb :DropRing.set
+
+    movss xmm0, [:F.86]                     // the ground
+    xorps xmm2, xmm2
+    comiss xmm1, [:F.0.5]
+    jb :DropRing.lie
+
+    subss xmm2, xmm1
+    mulss xmm2, [:F.0.3]
+
+    DropRing.lie:
+        movss xmm1, xmm2
+
+    DropRing.set:
+        movss [ecx*4+:Rings.Speed], xmm1
+        movss [ecx*4+:Rings.Drop], xmm0
 }
 
 
@@ -503,9 +694,12 @@ fnc DrawLogoScene(x86 eax) \eax,ebx,ecx,edx,esi         // frames since it began
         test eax, eax
         jne :DrawLogoScene.leave
 
-        movss xmm0, [:F.1]
+        movss xmm0, [:Show.Light]
         call DrawOrb()
         call DrawDrips()
+        cmp dword ptr [:Show.Failing], 0
+        jne :DrawLogoScene.fail
+
         cmp ebx, :Logo.Strike
         jb :DrawLogoScene.end
 
@@ -532,6 +726,13 @@ fnc DrawLogoScene(x86 eax) \eax,ebx,ecx,edx,esi         // frames since it began
     DrawLogoScene.end:
         call DrawDrops()
         call DrawOrbLight()
+        return
+
+    DrawLogoScene.fail:
+        call DrawFailure()
+        call DrawDrops()
+        call DrawOrbLight()
+        call DrawMessage()
         return
 
     DrawLogoScene.leave:
@@ -655,6 +856,65 @@ fnc DrawCollapse(x86 ebx) \eax,ecx,edx,esi,ebp          // frames since it began
 
 
 //------------------------------------------------------------------------------
+// The last sparks while the power fails, and the core that cools down
+//------------------------------------------------------------------------------
+fnc DrawFailure(void) \eax,ecx,edx,esi,ebp              // ebx: frames since the logo is there
+{
+    mov ebp, [:Show.Failing]
+    mov eax, :Fail.Message
+    sub eax, ebp
+    call Progress(eax, 0, :Fail.Cool)
+    movss xmm1, [:F.1]
+    subss xmm1, [:Show.Light]
+    mulss xmm0, xmm0
+    mulss xmm0, xmm1
+    movss xmm1, [:F.44]
+    call DrawHalo($6060ff80)
+
+    movss xmm0, [:Show.Light]
+    comiss xmm0, [:F.0.25]
+    jb :DrawFailure.end
+
+    call SetFade()
+    shr ebp, 2                              // each one is there for 4 frames
+    call StrikeAround(0, ebp)
+    lea ecx, [ebp+40]
+    call StrikeAround(1, ecx)
+    movss xmm0, [:Show.Light]
+    comiss xmm0, [:F.0.6]
+    jb :DrawFailure.end
+
+    call StrikeLogo(2, ebp)
+
+    DrawFailure.end:
+        mov dword ptr [:Pen.Fade], $10000
+}
+
+
+//------------------------------------------------------------------------------
+// "No dashboard installed", between the logo and the ground
+//------------------------------------------------------------------------------
+fnc DrawMessage(void) \eax,ecx,edx,esi
+{
+    mov eax, [:Show.Failing]
+    sub eax, :Fail.Message
+    jbe :DrawMessage.end
+
+    call Progress(eax, 0, 24)
+    mulss xmm0, [:Show.Rest]
+    call SetFade()
+    call SetBlend(:Blend.Add)
+    xorps xmm0, xmm0                        // pixels of the screen
+    movss xmm1, [:F.1]
+    call SetCamera()
+    call DrawImage(:Image.Message, :Message.Place, $80808080)
+    mov dword ptr [:Pen.Fade], $10000
+
+    DrawMessage.end:
+}
+
+
+//------------------------------------------------------------------------------
 // A strike from the dark into the orb. The further the orb has fallen, the nearer it starts.
 //------------------------------------------------------------------------------
 fnc StrikeInto(x86 eax, x86 ecx)                        // number of the strike, of the direction
@@ -722,6 +982,7 @@ fnc DrawLogo(x86 ebx) \eax,ebx,ecx,edx,esi,ebp          // frames since it is th
 {
     call Progress(ebx, 0, 30)
     mulss xmm0, [:F.0.08]
+    mulss xmm0, [:Show.Rest]
     movss [:Logo.Dark], xmm0
     sub ebx, :Logo.Light
     call SetBlend(:Blend.Add)
@@ -792,8 +1053,8 @@ fnc DrawColumns(x86 ebp) \eax,ecx,edx,esi,ebp           // row of the Columns ta
 
 
 //------------------------------------------------------------------------------
-// How bright something is, in xmm0, eax frames after the power arrives. Changes eax, edx,
-// xmm1, xmm2.
+// How bright something is, in xmm0, eax frames after the power arrives. All of it follows the
+// orb's light when that fails. Changes eax, edx, xmm1, xmm2.
 //------------------------------------------------------------------------------
 Level.Metal:                                // it flickers before it stays lit
     movss xmm0, [:Logo.Dark]
@@ -802,13 +1063,17 @@ Level.Metal:                                // it flickers before it stays lit
 
     movss xmm0, [:F.1]
     cmp eax, 24
-    jae :Level.end
+    jae :Level.power
 
     mov edx, $00fb3b1b                      // a bit for each frame: on or off
     bt edx, eax
-    jc :Level.end
+    jc :Level.power
 
     movss xmm0, [:F.0.3]
+
+    Level.power:
+        mulss xmm0, [:Show.Light]
+        maxss xmm0, [:Logo.Dark]
 
     Level.end:
         ret
@@ -834,6 +1099,7 @@ Level.Halo:                                 // as bright as the metal, more with
     maxss xmm1, [:F.0]
     minss xmm1, [:F.1]
     mulss xmm0, xmm1
+    mulss xmm0, [:Show.Light]
     ret
 
 
@@ -859,6 +1125,7 @@ Level.Flash:                                // when the power arrives, and weake
     mulss xmm0, [:F.0.033333]
     mulss xmm0, xmm0
     mulss xmm0, xmm2
+    mulss xmm0, [:Show.Light]
     ret
 
 
@@ -885,6 +1152,16 @@ Logo.Place:                                 // from the middle of the orb
     hexfloat -210
     hexfloat 0
     hexfloat 0
+
+Message.Place:                              // on the screen: left, top, width, height; in the image
+    hexfloat 160
+    hexfloat 280
+    hexfloat 320
+    hexfloat 32
+    hexfloat 0
+    hexfloat 0
+    hexfloat 320
+    hexfloat 32
 
 Columns.Metal:
     .word :Image.Logo, :Level.Metal, 0, 0

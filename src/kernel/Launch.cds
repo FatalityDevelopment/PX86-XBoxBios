@@ -2,8 +2,8 @@
  Kernel - starting a program
 
  A thread loads default.xbe from the disc while the start animation runs, or the dashboard,
- xboxdash.xbe, from the hard disk. Without both it waits for a disc. The program starts when
- the animation has ended.
+ xboxdash.xbe, from the hard disk. Without both the screen says so, and it waits for a disc.
+ The program starts when the animation has ended.
  ******************************************************************************/
 
 processor x86
@@ -35,6 +35,8 @@ define SystemTextSizes      $002a0029
 
 define Launch.None          0               // K.Launch
 define Launch.Loaded        1               // a program waits for the end of the animation
+define Launch.Missing       2               // neither a disc nor a dashboard, until now
+define Missing.Place        $83f40280       // Kernel.Screen: of the message, 160 to the right, 224 down
 
 
 //==============================================================================
@@ -68,6 +70,16 @@ RunLauncher:                                // Context
         test eax, eax
         je :RunLauncher.loaded
 
+        cmp dword ptr [:K.Launch], :Launch.None
+        jne :RunLauncher.wait
+
+        mov dword ptr [:K.Launch], :Launch.Missing
+        cmp dword ptr [:K.ShowEnd+4], 0     // the animation shows it, if there is one
+        je :RunLauncher.wait
+
+        call ShowMissing()
+
+    RunLauncher.wait:
         push :Time.Look
         push 0
         push 0
@@ -78,6 +90,12 @@ RunLauncher:                                // Context
         push ebx                            // D: is where the program is
         push :Name.D
         call :IoCreateSymbolicLink
+        cmp dword ptr [:K.Launch], :Launch.Missing
+        jne :RunLauncher.start
+
+        call FillRectangle(0, 0, 640, 480, 0)   // the message goes
+
+    RunLauncher.start:
         mov dword ptr [:K.Launch], :Launch.Loaded
         push 0
         push 0
@@ -111,6 +129,36 @@ RunLauncher:                                // Context
     mov dword ptr [ecx+:Th.Process], :K.SystemProcess
     push eax
     call :PsTerminateSystemThread
+
+
+//------------------------------------------------------------------------------
+// Says that there is nothing to start, when the start is short and has no animation
+//------------------------------------------------------------------------------
+fnc ShowMissing(void) \eax,ebx,ecx,edx,esi,edi
+{
+    push :Show.MessageSize
+    call :ExAllocatePool
+    test eax, eax
+    je :ShowMissing.end
+
+    mov ebx, eax
+    call UnpackColors(:File.Message, ebx)
+    mov esi, ebx
+    mov edi, :Missing.Place
+    mov edx, 32
+
+    ShowMissing.line:
+        mov ecx, 320
+        rep movsd
+        add edi, 1280
+        dec edx
+        jne :ShowMissing.line
+
+    push ebx
+    call :ExFreePool
+
+    ShowMissing.end:
+}
 
 
 //==============================================================================

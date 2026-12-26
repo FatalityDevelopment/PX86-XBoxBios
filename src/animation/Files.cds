@@ -8,6 +8,9 @@ define File.Zap             $fffa0000
 define File.ZapSize         10960
 define File.Vacuum          $fffa3000
 define File.VacuumSize      22576
+define File.Failure         $fff80000
+define File.FailureSize     42048
+define File.Message         $fffd3000
 define File.Logo            $fffb3000
 define File.Light           $fffd2000
 define File.Halo            $fffb0000

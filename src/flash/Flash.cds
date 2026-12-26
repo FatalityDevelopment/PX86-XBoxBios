@@ -101,6 +101,10 @@ address $fff01000
 
 resource %next Kernel "kernel/Kernel.bin"
 
+address $fff80000
+
+resource %next Failure "assets/failure.bin"
+
 address $fff90000
 
 resource %next Boot "assets/boot.bin"
@@ -124,6 +128,10 @@ resource %next Logo "assets/logo.bin"
 address $fffd2000
 
 resource %next Light "assets/light.bin"
+
+address $fffd3000
+
+resource %next Message "assets/message.bin"
 
 address $fffdf000
 

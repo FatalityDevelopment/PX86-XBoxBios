@@ -131,6 +131,7 @@ fnc MakeRow(void) \eax,ebp,esi                          // ebx: ring, esi: corne
     mulss xmm0, xmm0
     mulss xmm0, xmm0
     mulss xmm0, xmm0
+    mulss xmm0, [:Rings.Lit]
     movss [:Rings.Shine], xmm0              // how close one is
 
     movss xmm0, xmm3
@@ -233,6 +234,7 @@ MakeCorner:
     xorps xmm2, xmm2
     subss xmm2, xmm5                        // the inner side has the light of the ball
     maxss xmm2, [:F.0]
+    mulss xmm2, [:Rings.Lit]
     shufps xmm2, xmm2, $00
     mulps xmm2, [:Rings.BallLight]
     addps xmm1, xmm2

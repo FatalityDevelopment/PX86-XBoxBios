@@ -85,7 +85,7 @@ define K.FrameEvent         $80040860       // set after each vertical blank
 define K.FrameDpc           $80040870       // sets it
 define K.ShowThread         $8004088c       // handle of the start animation's thread
 define K.Stopped            $80040890       // 1: the screen shows why the kernel stopped
-define K.Launch             $80040894       // Launch.None or .Loaded
+define K.Launch             $80040894       // Launch.None, .Loaded or .Missing
 define K.LaunchThread       $80040898       // handle of the launcher, then of the program's first thread
 define K.Scratch            $8004089c       // of the SMC at the start. 4: a short start, without the animation
 define K.ShowEnd            $800408a0       // event: the start animation has ended

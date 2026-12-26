@@ -24,13 +24,14 @@ The build needs [AsmBuilder](https://github.com/mbacker80/AsmBuilder), in a fold
 2. The loader in the flash ROM turns the boot ROM off, copies the kernel to memory, turns on paging and starts the kernel at `$80010000`.
 3. The kernel sets up interrupts, memory, threads and the PCI devices, answers the system controller, and turns on the timer and the screen.
 4. The start animation runs: an orb of liquid flickers and lights up, its lightning pulls two metal rings up around it. The camera pulls away from the orb and shows the dark PX86 logo above it; the lightning climbs to the logo, whose metal lights up from the middle outwards. The arcs melt the metal where they hit: molten plasma drips to the floor, splashes, spreads into glowing puddles, and cools until it is gone.
-5. Meanwhile the kernel unlocks the hard disk and loads `default.xbe` from the disc in the DVD drive, or else the dashboard, `xboxdash.xbe`, from volume C of the hard disk. When the animation has ended, lightning grabs the logo, the orb takes in everything on the screen and collapses into a flash, and the program starts. PX86's fast boot, or a console that is told to start short, leaves the animation out. Without either the logo stays, until a disc is put in.
+5. Meanwhile the kernel unlocks the hard disk and loads `default.xbe` from the disc in the DVD drive, or else the dashboard, `xboxdash.xbe`, from volume C of the hard disk. When the animation has ended, lightning grabs the logo, the orb takes in everything on the screen and collapses into a flash, and the program starts. PX86's fast boot, or a console that is told to start short, leaves the animation out.
+6. With neither a disc nor a dashboard the orb loses its power instead: its light flickers and goes out with a few last sparks, the rings fall to the ground, the logo goes dark, and the screen says "No dashboard installed". A disc that is put in then still starts.
 
 ## Start animation
 
 The GPU draws it at 60 pictures a second. The liquid, the lightning, the light on the rings and the power in the logo are made while it runs. Its sound plays at 48 kHz.
 
-`assets/src` has its pictures and sounds: high-voltage arcs, the steel rings that rattle and rush past, and the plasma that drips and splashes, timed to the pictures. `assets/bin` has them packed for the flash ROM.
+`assets/src` has its pictures and sounds: high-voltage arcs, the steel rings that rattle and rush past, the plasma that drips and splashes, and the power that fails, timed to the pictures. `assets/bin` has them packed for the flash ROM.
 
 ## Folders
 

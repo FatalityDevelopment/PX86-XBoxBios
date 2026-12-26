@@ -52,6 +52,9 @@ Orb.Speeds:
 fnc InitOrb(void) \eax,ecx,esi
 {
     mov dword ptr [:Show.Random], $2f6b1d59
+    movss xmm0, [:F.1]
+    movss [:Show.Rest], xmm0
+    movss [:Rings.Lit], xmm0
     mov esi, :Orb.Phases
     mov ecx, 16
 

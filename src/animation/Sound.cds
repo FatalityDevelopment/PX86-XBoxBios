@@ -3,7 +3,7 @@
 
  Both sounds are decoded and mixed before the first picture. The sound chip then plays them
  from memory by itself, 48000 pairs of samples a second. A third one is for each later strike,
- the last one for the vacuum at the end.
+ one for the vacuum at the end, and one for the power that fails instead.
  ******************************************************************************/
 
 processor x86
@@ -12,6 +12,7 @@ define Sound.Second         $8343a820       // 137736 pairs on: Ignite.Frames at
 define Sound.Samples        615084          // to the end of the last sound
 define Sound.ZapSamples     57540
 define Sound.VacuumSamples  118524
+define Sound.FailureSamples 220748
 define Sound.Codec          $fec00000
 define Sound.Chip           $fec00110       // the channel of the speakers
 define Sound.Control        $fec0011b
@@ -43,39 +44,41 @@ fnc StartSound(void) \eax,ecx,edx,edi
         mov word ptr [:Sound.Codec+$18], 0
         mov byte ptr [:Sound.Control], 2
 
-    mov edi, :Sound.List                    // pieces of up to 65532 samples
-    mov eax, :Show.Sound-$80000000
-    mov edx, :Sound.Samples
-    xor ecx, ecx
-
-    StartSound.piece:
-        mov [edi], eax
-        mov dword ptr [edi+4], $fffc
-        cmp edx, $fffc
-        ja :StartSound.next
-
-        mov [edi+4], edx
-
-    StartSound.next:
-        add eax, $1fff8
-        add edi, 8
-        inc ecx
-        sub edx, $fffc
-        ja :StartSound.piece
-
-    mov dword ptr [:Sound.ZapList], :Show.Zap-$80000000
-    mov dword ptr [:Sound.ZapList+4], :Sound.ZapSamples
-    mov dword ptr [:Sound.VacuumList], :Show.Vacuum-$80000000
-    mov dword ptr [:Sound.VacuumList+4], $fffc
-    mov dword ptr [:Sound.VacuumList+8], :Show.Vacuum-$7ffe0008
-    mov dword ptr [:Sound.VacuumList+12], :Sound.VacuumSamples-$fffc
+    call ListPieces(:Sound.ZapList, :Show.Zap-$80000000, :Sound.ZapSamples)
+    call ListPieces(:Sound.VacuumList, :Show.Vacuum-$80000000, :Sound.VacuumSamples)
+    call ListPieces(:Sound.FailureList, :Show.Failure-$80000000, :Sound.FailureSamples)
+    call ListPieces(:Sound.List, :Show.Sound-$80000000, :Sound.Samples)
     wbinvd                                  // the chip does not see the processor's cache
-    dec ecx
     mov dword ptr [:Sound.Chip], :Sound.List-$80000000
     mov [:Sound.Chip+5], cl                 // the last piece
     mov byte ptr [:Sound.Control], 1
 
     StartSound.end:
+}
+
+
+//------------------------------------------------------------------------------
+// The chip takes a sound in pieces of up to 65532 samples. Returns the number of the last one in
+// ecx.
+//------------------------------------------------------------------------------
+fnc ListPieces(x86 edi, x86 eax, x86 edx)               // list, physical address, samples
+{
+    mov ecx, -1
+
+    ListPieces.next:
+        mov [edi], eax
+        mov dword ptr [edi+4], $fffc
+        inc ecx
+        cmp edx, $fffc
+        jbe :ListPieces.last
+
+        add eax, $1fff8
+        add edi, 8
+        sub edx, $fffc
+        jmp :ListPieces.next
+
+    ListPieces.last:
+        mov [edi+4], edx
 }
 
 
@@ -131,6 +134,11 @@ fnc MakeSound(void) \eax,ebx,ecx,edx,esi,edi,ebp
     mov ecx, $e800                          // Show.VacuumSize, in words
     rep stosd
     call AddSound(:File.Vacuum, :File.VacuumSize, :Show.Vacuum, 43691)
+    mov edi, :Show.Failure
+    xor eax, eax
+    mov ecx, $1b000
+    rep stosd
+    call AddSound(:File.Failure, :File.FailureSize, :Show.Failure, 43691)
 }
 
 
