@@ -8,7 +8,7 @@ Original Xbox boot ROMs for PX86, written in CodeDesigner source (`.cds`) for x8
 | ![Nothing to start: the power fails](assets/screenshots/failure.png) | ![No dashboard installed](assets/screenshots/nodashboard.png) |
 
     powershell -File build.ps1                          # build\debug: the ROMs and their parts
-    powershell -File build.ps1 -Configuration Release   # build\release: the ROMs, nothing else
+    powershell -File build.ps1 -Configuration Release   # build\release: the ROMs, and a ZIP of them
 
 | ROM | Size | PX86 setting |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Original Xbox boot ROMs for PX86, written in CodeDesigner source (`.cds`) for x8
 
 The two belong together. They work with either MCPX revision.
 
-The build needs [AsmBuilder](https://github.com/mbacker80/AsmBuilder), in a folder beside this one or named with `-Compiler path`. Of `build`, only `build\release` with the two ROMs is in the repository.
+The build needs [AsmBuilder](https://github.com/mbacker80/AsmBuilder), in a folder beside this one or named with `-Compiler path`. Of `build`, only the two ROMs in `build\release` are in the repository. The ZIP is the download of a release: both ROMs with a readme and the license.
 
 ## Boot sequence
 

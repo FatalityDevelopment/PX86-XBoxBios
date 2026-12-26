@@ -1,7 +1,7 @@
 # Compiles the sources into the two ROMs of an Xbox with AsmBuilder.
 #
 #   build.ps1                          build\debug: the ROMs, and what they are made of
-#   build.ps1 -Configuration Release   build\release: the ROMs, nothing else
+#   build.ps1 -Configuration Release   build\release: the ROMs, and the ZIP to download with them
 #
 # In build\debug the parts are in folders with the names of those in src that they come from, with their label maps.
 param([ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug', [string]$Compiler = '')
@@ -33,6 +33,43 @@ try {
 finally {
     Pop-Location
     if ($parts -ne $out) { Remove-Item -Recurse -Force $parts }
+}
+if ($Configuration -eq 'Release') {
+    # The download: the two ROMs, a readme and the license. The same files always make the same ZIP
+    $readme = @'
+PX86 Xbox BIOS
+
+An original Xbox BIOS and MCPX boot ROM, written for the PX86 Emulator.
+They belong together: use both or neither.
+They have not been tested extensively, so compatibility may vary.
+
+FILES
+  px86_xboxbios.bin   the BIOS, 1 MB
+  px86_xboxmcpx.bin   the MCPX boot ROM, 512 bytes
+  LICENSE.txt         the GNU General Public License, version 3
+
+USE
+  PX86 comes with these files already. To replace them, close PX86 and copy
+  both .bin files into Devices\Consoles\Xbox\BIOS in the PX86 folder.
+
+SOURCE
+  https://github.com/FatalityDevelopment/PX86-XBoxBios
+  You may share and change it under the terms in LICENSE.txt. No warranty.
+'@
+    Add-Type -AssemblyName System.IO.Compression
+    $file = [IO.File]::Create("$out\px86_xboxbios.zip"); $zip = New-Object IO.Compression.ZipArchive $file, 'Create'
+    function Add([string]$Name, [byte[]]$Data) {
+        $entry = $zip.CreateEntry($Name, 'Optimal'); $entry.LastWriteTime = [DateTimeOffset]'2026-12-25T00:00:00Z'
+        $to = $entry.Open(); $to.Write($Data, 0, $Data.Length); $to.Dispose()
+    }
+    function Lines([string]$Text) { [Text.Encoding]::ASCII.GetBytes(($Text -replace "`r`n", "`n" -replace "`n", "`r`n")) }
+    try {
+        Add 'px86_xboxbios.bin' ([IO.File]::ReadAllBytes("$out\px86_xboxbios.bin"))
+        Add 'px86_xboxmcpx.bin' ([IO.File]::ReadAllBytes("$out\px86_xboxmcpx.bin"))
+        Add 'README.txt' (Lines $readme)
+        Add 'LICENSE.txt' (Lines ([IO.File]::ReadAllText("$PSScriptRoot\LICENSE")))
+    }
+    finally { $zip.Dispose(); $file.Dispose() }
 }
 "kernel, $size bytes"
 foreach ($rom in 'px86_xboxbios.bin', 'px86_xboxmcpx.bin') { "$($out.Substring($PSScriptRoot.Length + 1))\$rom, $((Get-Item "$out\$rom").Length) bytes" }
