@@ -1,0 +1,5 @@
+# CodeDesigner source. GitHub does not know it and takes it for something else.
+*.cds linguist-language=Assembly
+# Never change line ends in these
+*.bin binary
+*.adpcm binary
