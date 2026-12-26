@@ -5,6 +5,7 @@ Original Xbox boot ROMs for PX86, written in CodeDesigner source (`.cds`) for x8
 | | |
 | --- | --- |
 | ![The orb lights up](assets/screenshots/orb.png) | ![Its lightning powers the logo](assets/screenshots/logo.png) |
+| ![Nothing to start: the power fails](assets/screenshots/failure.png) | ![No dashboard installed](assets/screenshots/nodashboard.png) |
 
     powershell -File build.ps1                          # build\debug: the ROMs and their parts
     powershell -File build.ps1 -Configuration Release   # build\release: the ROMs, nothing else
