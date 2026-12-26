@@ -244,8 +244,8 @@ Dispatch:
     mov dword ptr [:K.QuantumEnd], 0
     mov ebx, [:Pcr.Thread]
     mov dword ptr [ebx+:Th.Quantum], 60
-    cmp dword ptr [:Pcr.Next], 0
-    jne :Dispatch.switch
+    cmp dword ptr [:Pcr.Next], 0            // its turn is over also when a better thread runs first
+    jne :Dispatch.turn
 
     movsx ecx, byte ptr [ebx+:Th.Priority]  // the turn goes to threads of the same priority
     call :TakeReady
@@ -253,9 +253,11 @@ Dispatch:
     je :Dispatch.end
 
     mov [:Pcr.Next], eax
-    mov ecx, ebx
-    xor edx, edx                            // to the end of the line
-    jmp :Dispatch.queue
+
+    Dispatch.turn:
+        mov ecx, ebx
+        xor edx, edx                        // to the end of the line
+        jmp :Dispatch.queue
 
     Dispatch.switch:
         cmp dword ptr [:Pcr.Next], 0
