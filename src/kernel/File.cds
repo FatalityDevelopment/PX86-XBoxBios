@@ -520,9 +520,11 @@ NtReadFile:                                 // Handle, Event, Apc, Context, IoSt
         cmp [ebp+16], eax
         je :NtReadFile.release
 
+    mov ecx, [ebp+24]
+    mov edx, [ebp+20]
     push eax
-    push dword ptr [ebp+24]
-    push dword ptr [ebp+20]
+    push ecx
+    push edx
     push dword ptr [ebp+16]
     push $fffffffe
     call :NtQueueApcThread
@@ -743,9 +745,11 @@ MovePages:                                  // eax = function for each page
         cmp [ebp+16], eax
         je :MovePages.status
 
+        mov ecx, [ebp+24]
+        mov edx, [ebp+20]
         push eax
-        push dword ptr [ebp+24]
-        push dword ptr [ebp+20]
+        push ecx
+        push edx
         push dword ptr [ebp+16]
         push $fffffffe
         call :NtQueueApcThread

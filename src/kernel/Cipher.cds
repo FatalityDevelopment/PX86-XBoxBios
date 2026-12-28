@@ -35,8 +35,8 @@ XcDESKeyParity:                             // Key, Size: an odd number of bits 
 
 //------------------------------------------------------------------------------
 XcKeyTable:                                 // 0 DES or 1 three times, address for the table, Key
-    mov ecx, [esp+8]
     mov edx, [esp+12]
+    mov ecx, [esp+8]
     call :MakeKey
     cmp dword ptr [esp+4], 0
     je :XcKeyTable.end
@@ -646,15 +646,16 @@ define Rsa.Modulus          $14
 
 
 XcPKGetKeyLen:                              // Key. Gives the bytes of a number
-    mov eax, [esp+4]
-    mov eax, [eax+:Rsa.Bytes]
+    mov ecx, [esp+4]
+    mov eax, [ecx+:Rsa.Bytes]
     ret 4
 
 
 //------------------------------------------------------------------------------
 XcPKDecPrivate:                             // Key, Number, address for the result. Gives 1 or 0
+    mov ecx, $32415352                      // RSA2
     mov eax, [esp+4]
-    cmp dword ptr [eax], $32415352          // RSA2
+    cmp ecx, [eax]
     jne :XcPKDecPrivate.wrong
 
     mov ecx, [eax+:Rsa.Bytes]

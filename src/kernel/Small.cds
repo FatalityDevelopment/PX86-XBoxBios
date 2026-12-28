@@ -356,7 +356,8 @@ KeSetPriorityProcess:                       // Process, Priority. Gives the old 
         cmp esi, eax
         je :KeSetPriorityProcess.end
 
-        lea ecx, [esi-:Th.ListEntry]
+        mov ecx, esi
+        sub ecx, :Th.ListEntry
         movsx edx, byte ptr [ecx+:Th.BasePriority]
         add edx, edi
         cmp byte ptr [ecx+:Th.Saturation], 0
@@ -592,27 +593,26 @@ RtlCaptureStackBackTrace:                   // how many to leave out, Count, add
 
 //------------------------------------------------------------------------------
 RtlCaptureContext:                          // address for the registers of the function that asks, as its caller sees them
-    push ebx
-    mov ebx, [esp+8]
-    mov [ebx+:Ctx.Eax], eax
-    mov [ebx+:Ctx.Ecx], ecx
-    mov [ebx+:Ctx.Edx], edx
-    mov eax, [esp]
-    mov [ebx+:Ctx.Ebx], eax
-    mov [ebx+:Ctx.Esi], esi
-    mov [ebx+:Ctx.Edi], edi
+    push eax
     pushfd
-    pop dword ptr [ebx+:Ctx.Eflags]
-    mov dword ptr [ebx+:Ctx.Cs], $08
-    mov dword ptr [ebx+:Ctx.Ss], $10
-    mov eax, [ebp+4]
-    mov [ebx+:Ctx.Eip], eax
-    mov eax, [ebp]
-    mov [ebx+:Ctx.Ebp], eax
-    lea eax, [ebp+8]
-    mov [ebx+:Ctx.Esp], eax
-    mov dword ptr [ebx], $00010007
-    pop ebx
+    mov eax, [esp+12]
+    pop dword ptr [eax+:Ctx.Eflags]
+    pop dword ptr [eax+:Ctx.Eax]
+    mov dword ptr [eax+:Ctx.Ss], $10
+    mov [eax+:Ctx.Ecx], ecx
+    mov [eax+:Ctx.Edi], edi
+    mov ecx, [ebp]
+    mov [eax+:Ctx.Ebx], ebx
+    mov [eax+:Ctx.Ebp], ecx
+    mov [eax+:Ctx.Esi], esi
+    lea ecx, [ebp+8]
+    mov [eax+:Ctx.Edx], edx
+    mov [eax+:Ctx.Esp], ecx
+    mov dword ptr [eax+:Ctx.Cs], $08
+    mov ecx, [ebp+4]
+    mov dword ptr [eax], $00010007
+    mov [eax+:Ctx.Eip], ecx
+    mov ecx, [eax+:Ctx.Ecx]
     ret 4
 
 

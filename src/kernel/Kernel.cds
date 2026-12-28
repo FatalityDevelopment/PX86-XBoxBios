@@ -17,12 +17,12 @@ Start:
     retf
 
     Start.segments:
-        mov eax, $10
-        mov ds, ax
-        mov es, ax
-        mov ss, ax
-        mov eax, $20
-        mov fs, ax
+        mov ecx, $20
+        mov fs, cx
+        mov ecx, $10
+        mov ss, cx
+        mov es, cx
+        mov ds, cx
 
     mov edi, :Kernel.Variables              // to the end of the image, with the stacks
     xor eax, eax
@@ -87,14 +87,15 @@ Main:
 //------------------------------------------------------------------------------
 StartThread:                                // eax = system routine or 0, ecx = routine, edx = address for the handle. Gives the status
     push eax
-    push 0
-    push 0
-    push 0
+    xor eax, eax
+    push eax
+    push eax
+    push eax
     push ecx
-    push 0
-    push 0
-    push 0
-    push 0
+    push eax
+    push eax
+    push eax
+    push eax
     push edx
     call :PsCreateSystemThreadEx
     ret

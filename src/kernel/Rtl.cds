@@ -25,7 +25,8 @@ InterlockedDecrement:                       // ecx = address. Gives the new valu
 
 //------------------------------------------------------------------------------
 InterlockedIncrement:                       // ecx = address. Gives the new value
-    mov eax, 1
+    xor eax, eax
+    inc eax
     xadd [ecx], eax
     inc eax
     ret
@@ -204,11 +205,11 @@ RtlZeroMemory:                              // Address, Size
 //------------------------------------------------------------------------------
 RtlFillMemory:                              // Address, Size, Byte
     push edi
-    mov edi, [esp+8]
-    mov ecx, [esp+12]
+    mov edx, [esp+12]
     movzx eax, byte ptr [esp+16]
+    mov edi, [esp+8]
     imul eax, eax, $01010101
-    mov edx, ecx
+    mov ecx, edx
     shr ecx, 2
     rep stosd
     mov ecx, edx
@@ -220,23 +221,23 @@ RtlFillMemory:                              // Address, Size, Byte
 
 //------------------------------------------------------------------------------
 RtlFillMemoryUlong:                         // Address, Size, Word
-    push edi
-    mov edi, [esp+8]
-    mov ecx, [esp+12]
-    mov eax, [esp+16]
+    mov ecx, [esp+8]
+    mov edx, edi                            // edx keeps edi
+    mov eax, [esp+12]
     shr ecx, 2
+    mov edi, [esp+4]
     rep stosd
-    pop edi
+    mov edi, edx
     ret 12
 
 
 //------------------------------------------------------------------------------
 RtlMoveMemory:                              // To, From, Size: the two may overlap
-    push esi
     push edi
-    mov edi, [esp+12]
-    mov esi, [esp+16]
+    push esi
     mov ecx, [esp+20]
+    mov esi, [esp+16]
+    mov edi, [esp+12]
     mov eax, edi
     sub eax, esi
     cmp eax, ecx
@@ -248,8 +249,8 @@ RtlMoveMemory:                              // To, From, Size: the two may overl
     mov ecx, edx
     and ecx, 3
     rep movsb
-    pop edi
     pop esi
+    pop edi
     ret 12
 
     RtlMoveMemory.down:                     // from the end
@@ -258,19 +259,19 @@ RtlMoveMemory:                              // To, From, Size: the two may overl
         std
         rep movsb
         cld
-        pop edi
         pop esi
+        pop edi
         ret 12
 
 
 //------------------------------------------------------------------------------
 RtlCompareMemory:                           // Address, Address, Size. Gives the number of bytes that are the same
-    push esi
     push edi
-    mov esi, [esp+12]
+    push esi
+    mov eax, [esp+20]
     mov edi, [esp+16]
-    mov ecx, [esp+20]
-    mov eax, ecx
+    mov esi, [esp+12]
+    mov ecx, eax
     cmp eax, eax
     repe cmpsb
     je :RtlCompareMemory.end
@@ -279,18 +280,18 @@ RtlCompareMemory:                           // Address, Address, Size. Gives the
     dec eax
 
     RtlCompareMemory.end:
-        pop edi
         pop esi
+        pop edi
         ret 12
 
 
 //------------------------------------------------------------------------------
 RtlCompareMemoryUlong:                      // Address, Size, Word. Gives the number of bytes that have it
-    push edi
-    mov edi, [esp+8]
-    mov ecx, [esp+12]
-    mov eax, [esp+16]
+    mov ecx, [esp+8]
+    mov edx, edi                            // edx keeps edi
+    mov eax, [esp+12]
     shr ecx, 2
+    mov edi, [esp+4]
     cmp eax, eax
     repe scasd
     je :RtlCompareMemoryUlong.end
@@ -299,8 +300,8 @@ RtlCompareMemoryUlong:                      // Address, Size, Word. Gives the nu
 
     RtlCompareMemoryUlong.end:
         mov eax, edi
-        sub eax, [esp+8]
-        pop edi
+        mov edi, edx
+        sub eax, [esp+4]
         ret 12
 
 
@@ -370,8 +371,8 @@ RtlEqualString:                             // String, String, 1: small and larg
 //------------------------------------------------------------------------------
 RtlCompareString:                           // String, String, 1: small and large letters are the same. Gives the difference
     push ebx
-    push esi
     push edi
+    push esi
     push ebp
     mov eax, [esp+20]
     mov ecx, [esp+24]
@@ -418,8 +419,8 @@ RtlCompareString:                           // String, String, 1: small and larg
     RtlCompareString.end:
         pop eax
         pop ebp
-        pop edi
         pop esi
+        pop edi
         pop ebx
         ret 12
 

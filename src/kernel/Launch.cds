@@ -579,8 +579,9 @@ XeUnloadSection:                            // Section. Gives the status
     mov eax, [ebx+:Section.Address]         // eax to edi: pages that nobody else needs
     mov edi, eax
     add edi, [ebx+:Section.Size]
-    add edi, $0fff
-    and edi, $fffff000
+    dec edi
+    or edi, $0fff
+    inc edi
     and eax, $fffff000
     cmp word ptr [ecx], 0
     je :XeUnloadSection.last

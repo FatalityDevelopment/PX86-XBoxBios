@@ -129,8 +129,9 @@ NtAllocateVirtualMemory:                    // address of Base, ZeroBits, addres
     je :NtAllocateVirtualMemory.search
 
     add esi, ebx                            // from here on ebx to esi
-    add esi, $0fff
-    and esi, $fffff000
+    dec esi
+    or esi, $0fff
+    inc esi
     cmp esi, $7fff0000
     ja :NtAllocateVirtualMemory.end
 
@@ -161,8 +162,9 @@ NtAllocateVirtualMemory:                    // address of Base, ZeroBits, addres
         jmp :NtAllocateVirtualMemory.insert
 
     NtAllocateVirtualMemory.search:
-        add esi, $0fff
-        and esi, $fffff000                  // size
+        dec esi
+        or esi, $0fff
+        inc esi                  // size
         mov edi, $c0000017
         test dword ptr [ebp+20], $00100000
         jne :NtAllocateVirtualMemory.down
@@ -187,8 +189,9 @@ NtAllocateVirtualMemory:                    // address of Base, ZeroBits, addres
 
         mov ebx, ecx
         add ebx, [edx+:Region.Size]
-        add ebx, $ffff
-        and ebx, $ffff0000
+        dec ebx
+        or ebx, $ffff
+        inc ebx
         add edx, 16
         jmp :NtAllocateVirtualMemory.up
 
@@ -392,8 +395,9 @@ NtFreeVirtualMemory:                        // address of Base, address of Size,
         ja :NtFreeVirtualMemory.end
 
         add esi, ebx
-        add esi, $0fff
-        and esi, $fffff000
+        dec esi
+        or esi, $0fff
+        inc esi
         and ebx, $fffff000
         cmp esi, ecx
         ja :NtFreeVirtualMemory.end
@@ -549,8 +553,9 @@ NtProtectVirtualMemory:                     // address of Base, address of Size,
     je :NtProtectVirtualMemory.end
 
     add esi, ebx
-    add esi, $0fff
-    and esi, $fffff000
+    dec esi
+    or esi, $0fff
+    inc esi
     and ebx, $fffff000
     mov edi, $c0000018
     mov ecx, ebx

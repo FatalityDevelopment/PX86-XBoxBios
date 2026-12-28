@@ -86,11 +86,11 @@ KeQuerySystemTime:                          // Time
 
 //------------------------------------------------------------------------------
 NtSetSystemTime:                            // Time, old time or 0
-    mov eax, [esp+8]
-    test eax, eax
+    mov ecx, [esp+8]
+    test ecx, ecx
     je :NtSetSystemTime.set
 
-    push eax
+    push ecx
     call :KeQuerySystemTime
 
     NtSetSystemTime.set:
@@ -320,11 +320,12 @@ KeInitializeTimerEx:                        // Timer, Type
 
 //------------------------------------------------------------------------------
 KeSetTimer:                                 // Timer, Time (8), Dpc
-    push dword ptr [esp+16]
+    lea ecx, [esp+4]
+    push dword ptr [ecx+12]
     push 0
-    push dword ptr [esp+20]
-    push dword ptr [esp+20]
-    push dword ptr [esp+20]
+    push dword ptr [ecx+8]
+    push dword ptr [ecx+4]
+    push dword ptr [ecx]
     call :KeSetTimerEx
     ret 16
 

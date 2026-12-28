@@ -14,13 +14,13 @@ processor x86
 // 32 bit code
 //==============================================================================
 
-address $fffffe00
+address $fffffe20
 
 Start32:
     mov eax, $10                            // data: 4 GB from address 0
-    mov ds, ax
-    mov es, ax
     mov ss, ax
+    mov es, ax
+    mov ds, ax
     mov esp, $00090000
     xor eax, eax
     mov fs, ax

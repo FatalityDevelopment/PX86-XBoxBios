@@ -44,11 +44,11 @@ ImageHeader.pe:
     .word :Exports-$80010000, $620
     padding 120
 
-    .byte $2e, $74, $65, $78, $74, 0, 0, 0  // .text
+    .byte $50, $58, $38, $36, $43, $4f, $44, $45 // PX86CODE
     .word :InitShow-$80010400, $00000400, :InitShow-$80010400, $00000400, 0, 0, 0
     .word $68000020
 
-    .byte $2e, $64, $61, $74, $61, 0, 0, 0  // .data: variables, tables and stacks
+    .byte $50, $58, $38, $36, $44, $41, $54, $41 // PX86DATA: variables, tables and stacks
     .word $00018000, $00030000, 0, 0, 0, 0, 0
     .word $c8000080
 

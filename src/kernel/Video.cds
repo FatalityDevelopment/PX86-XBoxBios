@@ -77,8 +77,9 @@ fnc ReleaseVideo(void) \eax,ecx,edx
 {
     pushfd
     cli
-    mov dword ptr [$fd000140], 0
-    mov dword ptr [$fd600140], 0
+    xor eax, eax
+    mov [$fd600140], eax
+    mov [$fd000140], eax
     mov ecx, 3
     call :DisableLine
     mov dword ptr [:K.Irq+12], 0

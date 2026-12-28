@@ -199,8 +199,10 @@ NewHandle:                                  // ecx = object. Gives the handle or
 
 //------------------------------------------------------------------------------
 ObOpenObjectByPointer:                      // Object, Type, address for the handle
-    push dword ptr [esp+8]
-    push dword ptr [esp+8]
+    mov edx, [esp+4]
+    mov ecx, [esp+8]
+    push ecx
+    push edx
     call :ObReferenceObjectByPointer
     test eax, eax
     js :ObOpenObjectByPointer.end
@@ -894,11 +896,13 @@ StopTimer:                                  // ecx = timer that has a handle
 //------------------------------------------------------------------------------
 TimerDpc:                                   // Dpc, timer, time (8)
     mov ecx, [esp+8]
+    mov eax, [esp+12]
+    mov edx, [esp+16]
     push 0
-    push dword ptr [esp+20]
-    push dword ptr [esp+20]
-    lea eax, [ecx+:HTimer.Apc]
+    push edx
     push eax
+    add ecx, :HTimer.Apc
+    push ecx
     call :KeInsertQueueApc
     ret 16
 
@@ -918,10 +922,11 @@ KeepApc:                                    // Apc
 //==============================================================================
 
 NtWaitForSingleObject:                      // Handle, Alertable, address of Timeout
-    push dword ptr [esp+12]
-    push dword ptr [esp+12]
+    lea ecx, [esp+4]
+    push dword ptr [ecx+8]
+    push dword ptr [ecx+4]
     push 1
-    push dword ptr [esp+16]
+    push dword ptr [ecx]
     call :NtWaitForSingleObjectEx
     ret 12
 
@@ -936,11 +941,12 @@ NtWaitForSingleObjectEx:                    // Handle, Mode, Alertable, address 
     js :NtWaitForSingleObjectEx.end
 
     mov ebx, ecx
-    push dword ptr [esp+20]
-    push dword ptr [esp+20]
-    push dword ptr [esp+20]
-    push 6
     call :WaitPart
+    lea edx, [esp+12]                       // mode, alertable, time
+    push dword ptr [edx+8]
+    push dword ptr [edx+4]
+    push dword ptr [edx]
+    push 6
     push ecx
     call :KeWaitForSingleObject
     push eax
@@ -1001,10 +1007,12 @@ NtWaitForMultipleObjectsEx:                 // Count, Handles, Type, Mode, Alert
         jne :NtWaitForMultipleObjectsEx.next
 
     lea eax, [esp+256]
+    mov ecx, [ebp+24]
+    mov edx, [ebp+20]
     push 0
     push dword ptr [ebp+28]
-    push dword ptr [ebp+24]
-    push dword ptr [ebp+20]
+    push ecx
+    push edx
     push 6
     push dword ptr [ebp+16]
     push eax
@@ -1090,12 +1098,14 @@ NtSignalAndWaitForSingleObjectEx:           // Handle to signal, Handle, Mode, A
         test edi, edi
         jne :NtSignalAndWaitForSingleObjectEx.both
 
-        push dword ptr [ebp+24]
-        push dword ptr [ebp+20]
-        push dword ptr [ebp+16]
-        push 6
         mov ecx, ebx
         call :WaitPart
+        mov eax, [ebp+20]
+        mov edx, [ebp+16]
+        push dword ptr [ebp+24]
+        push eax
+        push edx
+        push 6
         push ecx
         call :KeWaitForSingleObject
         mov edi, eax

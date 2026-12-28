@@ -365,9 +365,11 @@ NtQueueApcThread:                           // Handle, Routine, Context, Argumen
     push esi
     push ebx
     call :KeInitializeApc
+    mov ecx, [esp+24]
+    mov edx, [esp+28]
     push 0
-    push dword ptr [esp+32]
-    push dword ptr [esp+32]
+    push edx
+    push ecx
     push ebx
     call :KeInsertQueueApc
     test eax, eax

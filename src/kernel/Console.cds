@@ -264,11 +264,11 @@ HalReadSMBusValue:                          // Device, Register, 1: two bytes, a
     push ebx
     push esi
     push edi
+    movzx esi, byte ptr [esp+16]
+    or esi, 1
+    movzx edi, byte ptr [esp+20]
     call :KeRaiseIrqlToDpcLevel
     push eax
-    movzx esi, byte ptr [esp+20]
-    or esi, 1
-    movzx edi, byte ptr [esp+24]
     call SmbTransfer(esi, edi, 0)
     test eax, eax
     js :HalReadSMBusValue.done
@@ -678,8 +678,8 @@ RtlUnicodeStringToAnsiString:               // String for it, Unicode string, 1:
     push ebx
     push esi
     push edi
-    mov edi, [esp+16]
     mov esi, [esp+20]
+    mov edi, [esp+16]
     movzx ebx, word ptr [esi]
     shr ebx, 1                              // ebx = letters
     cmp byte ptr [esp+24], 0

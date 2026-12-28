@@ -335,11 +335,13 @@ ProtectPages:                               // ecx = address, edx = count, eax =
 //==============================================================================
 
 MmAllocateContiguousMemory:                 // Size
+    mov ecx, [esp+4]
+    xor eax, eax
     push 4
-    push 0
+    push eax
     push $ffffffff
-    push 0
-    push dword ptr [esp+20]
+    push eax
+    push ecx
     call :MmAllocateContiguousMemoryEx
     ret 4
 
@@ -806,13 +808,16 @@ MmUnmapIoSpace:                             // Address, Size
 MmGetPhysicalAddress:                       // Address. Gives 0 if there is nothing
     mov ecx, [esp+4]
     call :ReadPte
-    and eax, $fffff000
-    je :MmGetPhysicalAddress.end
+    test eax, $fffff001                     // the first page's address is 0
+    je :MmGetPhysicalAddress.none
 
+    and eax, $fffff000
     and ecx, $0fff
     or eax, ecx
+    ret 4
 
-    MmGetPhysicalAddress.end:
+    MmGetPhysicalAddress.none:
+        xor eax, eax
         ret 4
 
 

@@ -325,9 +325,10 @@ RtlEnterCriticalSection:                    // Section
     ret 4
 
     RtlEnterCriticalSection.wait:
-        push 0
-        push 0
-        push 0
+        xor eax, eax
+        push eax
+        push eax
+        push eax
         push 7
         push ecx
         call :KeWaitForSingleObject
@@ -404,8 +405,9 @@ RtlLeaveCriticalSectionAndRegion:           // Section
 //==============================================================================
 
 ExInitializeReadWriteLock:                  // Lock
+    mov eax, [esp+4]
     push ebx
-    mov ebx, [esp+8]
+    mov ebx, eax
     mov dword ptr [ebx], $ffffffff
     mov dword ptr [ebx+4], 0
     mov dword ptr [ebx+8], 0

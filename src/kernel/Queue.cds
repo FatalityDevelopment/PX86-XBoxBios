@@ -231,11 +231,14 @@ QueueWork:                                  // eax = function for the list
 // The end of a wait takes one from Obj.Signal, so there is an entry for this thread
 //------------------------------------------------------------------------------
 KeRemoveQueue:                              // Queue, Mode, address of Timeout. Gives the entry, or the status of the wait
-    push dword ptr [esp+12]
+    mov edx, [esp+12]
+    mov ecx, [esp+8]
+    mov eax, [esp+4]
+    push edx
     push 0
-    push dword ptr [esp+16]
+    push ecx
     push 15
-    push dword ptr [esp+20]
+    push eax
     call :KeWaitForSingleObject
     test eax, eax
     jne :KeRemoveQueue.end

@@ -193,14 +193,15 @@ EndWait:                                    // ecx = waiting thread, edx = resul
 KeWaitForSingleObject:                      // Object, Reason, Mode, Alertable, Timeout
     push ebp
     mov ebp, esp
-    push 0
-    push dword ptr [ebp+24]
-    push dword ptr [ebp+20]
-    push dword ptr [ebp+16]
-    push dword ptr [ebp+12]
-    push 1
-    lea eax, [ebp+8]
+    lea edx, [ebp+8]                        // the object, and what comes behind it
+    xor eax, eax
     push eax
+    push dword ptr [edx+16]
+    push dword ptr [edx+12]
+    push dword ptr [edx+8]
+    push dword ptr [edx+4]
+    push 1
+    push edx
     push 1
     call :KeWaitForMultipleObjects
     pop ebp

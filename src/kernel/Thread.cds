@@ -173,8 +173,9 @@ PsCreateSystemThreadEx:
 
     mov eax, [ebp+16]                       // stack: at least 12 KB, with the thread's own variables
     add eax, [ebp+20]
-    add eax, $0fff
-    and eax, $fffff000
+    dec eax
+    or eax, $0fff
+    inc eax
     cmp eax, $3000
     jae :PsCreateSystemThreadEx.stack
 
@@ -685,8 +686,8 @@ KeResumeThread:                             // Thread. Gives the count before
     dec byte ptr [esi+:Th.SuspendCount]
     jne :KeResumeThread.end
 
-    inc dword ptr [esi+:Th.SuspendSemaphore+:Obj.Signal]
     lea ecx, [esi+:Th.SuspendSemaphore]
+    inc dword ptr [ecx+:Obj.Signal]
     call :WaitTest
 
     KeResumeThread.end:

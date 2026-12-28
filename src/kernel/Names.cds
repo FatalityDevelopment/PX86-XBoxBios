@@ -542,10 +542,12 @@ NtCreateDirectoryObject:                    // address for the handle, Attribute
 
 //------------------------------------------------------------------------------
 NtOpenDirectoryObject:                      // address for the handle, Attributes
-    push dword ptr [esp+4]
+    mov eax, [esp+4]
+    mov edx, [esp+8]
+    push eax
     push 0
     push :ObDirectoryObjectType
-    push dword ptr [esp+20]
+    push edx
     call :ObOpenObjectByName
     ret 8
 

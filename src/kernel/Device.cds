@@ -395,9 +395,10 @@ IofCallDriver:                              // ecx = device, edx = request. Give
     ret
 
     IofCallDriver.none:
-        push 0
-        push 0
-        push 0
+        xor eax, eax
+        push eax
+        push eax
+        push eax
         push edx
         push $35
         call :KeBugCheckEx
@@ -631,17 +632,18 @@ IoSynchronousDeviceIoControlRequest:
     mov ebp, esp
     sub esp, 24                             // event (16), status and bytes
     call :SmallEvent
-    lea eax, [ebp-8]
-    push eax
-    lea eax, [ebp-24]
-    push eax
-    push dword ptr [ebp+36]
-    push dword ptr [ebp+28]
-    push dword ptr [ebp+24]
-    push dword ptr [ebp+20]
-    push dword ptr [ebp+16]
-    push dword ptr [ebp+12]
-    push dword ptr [ebp+8]
+    lea edx, [ebp-8]                        // status, then the event
+    push edx
+    sub edx, 16
+    push edx
+    lea edx, [ebp+8]
+    push dword ptr [edx+28]
+    push dword ptr [edx+20]
+    push dword ptr [edx+16]
+    push dword ptr [edx+12]
+    push dword ptr [edx+8]
+    push dword ptr [edx+4]
+    push dword ptr [edx]
     call :IoBuildDeviceIoControlRequest
     call :SendRequest
     mov ecx, [ebp+32]
@@ -663,15 +665,16 @@ IoSynchronousFsdRequest:                    // Kind, Device, Buffer, Size, addre
     mov ebp, esp
     sub esp, 24
     call :SmallEvent
-    lea eax, [ebp-8]
-    push eax
-    lea eax, [ebp-24]
-    push eax
-    push dword ptr [ebp+24]
-    push dword ptr [ebp+20]
-    push dword ptr [ebp+16]
-    push dword ptr [ebp+12]
-    push dword ptr [ebp+8]
+    lea edx, [ebp-8]                        // status, then the event
+    push edx
+    sub edx, 16
+    push edx
+    lea edx, [ebp+8]
+    push dword ptr [edx+16]
+    push dword ptr [edx+12]
+    push dword ptr [edx+8]
+    push dword ptr [edx+4]
+    push dword ptr [edx]
     call :IoBuildSynchronousFsdRequest
     call :SendRequest
     mov esp, ebp
@@ -1184,8 +1187,9 @@ KernelTransfer:                             // Device, Request: whole sectors
     cmp byte ptr [edi], :Major.Read
     je :KernelTransfer.next
 
+    xor ecx, ecx
+    mov [esi+:Vol.Mounted], ecx
     mov dword ptr [ebp-24], :Disk.Write
-    mov dword ptr [esi+:Vol.Mounted], 0
 
     KernelTransfer.next:
         mov esi, eax                        // esi = sector on the disk
