@@ -56,10 +56,16 @@ SOURCE
   https://github.com/FatalityDevelopment/PX86-XBoxBios
   You may share and change it under the terms in LICENSE.txt. No warranty.
 '@
+    # The date in the ZIP: when the ROMs were last committed, or now if there is a new one
+    $date = [DateTimeOffset]::Now
+    if ((Test-Path "$PSScriptRoot\.git") -and !(git -C $PSScriptRoot status --porcelain -- build/release)) {
+        $committed = git -C $PSScriptRoot log -1 --format=%cI -- build/release
+        if ($committed) { $date = [DateTimeOffset]$committed }
+    }
     Add-Type -AssemblyName System.IO.Compression
     $file = [IO.File]::Create("$out\px86_xboxbios.zip"); $zip = New-Object IO.Compression.ZipArchive $file, 'Create'
     function Add([string]$Name, [byte[]]$Data) {
-        $entry = $zip.CreateEntry($Name, 'Optimal'); $entry.LastWriteTime = [DateTimeOffset]'2026-12-25T00:00:00Z'
+        $entry = $zip.CreateEntry($Name, 'Optimal'); $entry.LastWriteTime = $date
         $to = $entry.Open(); $to.Write($Data, 0, $Data.Length); $to.Dispose()
     }
     function Lines([string]$Text) { [Text.Encoding]::ASCII.GetBytes(($Text -replace "`r`n", "`n" -replace "`n", "`r`n")) }
